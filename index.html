@@ -1,0 +1,463 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HTTP 402, the status code that waited 28 years</title>
+<style>
+/* ---------- fonts (local, offline-safe) ---------- */
+@font-face{font-family:'Space Grotesk';src:url('fonts/space-grotesk-500.woff2') format('woff2');font-weight:500;font-display:swap}
+@font-face{font-family:'Space Grotesk';src:url('fonts/space-grotesk-600.woff2') format('woff2');font-weight:600;font-display:swap}
+@font-face{font-family:'Space Grotesk';src:url('fonts/space-grotesk-700.woff2') format('woff2');font-weight:700;font-display:swap}
+@font-face{font-family:'JetBrains Mono';src:url('fonts/jetbrains-mono-400.woff2') format('woff2');font-weight:400;font-display:swap}
+@font-face{font-family:'JetBrains Mono';src:url('fonts/jetbrains-mono-500.woff2') format('woff2');font-weight:500;font-display:swap}
+
+:root{
+  --bg:#0B0D14; --panel:#12151E; --panel2:#0F131B; --line:#1E222D;
+  --ink:#F4F5F8; --muted:#9297A6; --muted2:#6E7482;
+  --red:#FD2B3D; --red-ink:#FF5266;
+  --blue:#2665F6; --blue-ink:#6088FF;
+  --apricot:#F5AF0C;
+  --disp:'Space Grotesk',-apple-system,system-ui,sans-serif;
+  --mono:'JetBrains Mono',ui-monospace,'SF Mono',Menlo,monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:#05060a;overflow:hidden}
+body{font-family:var(--disp);color:var(--ink);-webkit-font-smoothing:antialiased}
+
+#viewport{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#05060a}
+#stage{position:relative;width:1280px;height:720px;transform-origin:center center;background:var(--bg);overflow:hidden}
+
+/* ---------- slide base ---------- */
+.slide{position:absolute;inset:0;padding:78px 96px;display:none;flex-direction:column}
+.slide.active{display:flex}
+.slide .body{flex:1;display:flex;flex-direction:column;justify-content:center;position:relative;z-index:2}
+
+/* chrome */
+.chrome-top{display:flex;justify-content:space-between;align-items:center;position:relative;z-index:3}
+.eyebrow{font-family:var(--mono);font-size:16px;letter-spacing:.26em;color:var(--muted2);text-transform:uppercase}
+.chrome-bot{display:flex;justify-content:space-between;align-items:center;font-family:var(--mono);font-size:15px;letter-spacing:.14em;color:var(--muted2);position:relative;z-index:3}
+.mark{width:34px;height:34px}
+.mark.lg{width:64px;height:64px}
+.mark.xl{width:96px;height:96px}
+
+/* kicker */
+.kicker{font-family:var(--mono);font-size:18px;letter-spacing:.16em;color:var(--apricot);display:flex;align-items:center;gap:12px;margin-bottom:26px;text-transform:uppercase}
+.kicker .dot{width:11px;height:11px;border-radius:50%;background:var(--red);display:inline-block}
+.kicker.blue{color:var(--blue-ink)}.kicker.blue .dot{background:var(--blue)}
+.kicker.red{color:var(--red-ink)}
+
+h1{font-weight:700;font-size:92px;line-height:1.01;letter-spacing:-.025em}
+h2{font-weight:700;font-size:60px;line-height:1.03;letter-spacing:-.02em}
+.sub{font-size:29px;color:var(--muted);font-weight:500;letter-spacing:.005em;line-height:1.35}
+.accent{color:var(--apricot)}
+.accent-b{color:var(--blue-ink)}
+.accent-r{color:var(--red-ink)}
+
+/* title slide */
+.title .ghost{position:absolute;right:-14px;bottom:-118px;font-size:432px;font-weight:700;letter-spacing:-.04em;color:var(--apricot);opacity:.06;line-height:1;z-index:1;user-select:none}
+.title .rule{height:1px;background:var(--line);margin:0 0 22px;position:relative;z-index:2}
+
+/* section divider */
+.section{justify-content:center}
+.section .num{font-family:var(--mono);font-size:20px;letter-spacing:.3em;color:var(--muted2);margin-bottom:22px}
+.section h2{font-size:80px}
+.section .bar{display:flex;gap:10px;margin-top:40px}
+.section .bar i{height:6px;width:64px;border-radius:3px;display:block}
+.section .bar i:nth-child(1){background:var(--red)}
+.section .bar i:nth-child(2){background:var(--blue)}
+.section .bar i:nth-child(3){background:var(--apricot)}
+
+/* code list slide */
+.codes{font-family:var(--mono);font-size:44px;line-height:1.55;letter-spacing:-.01em}
+.codes .num{color:var(--muted2)}
+.codes .ok{color:var(--ink)}
+.codes .q{color:var(--apricot)}
+.codes .mut{color:var(--muted)}
+.codes .row402{position:relative}
+
+/* big number blocks */
+.bignum{font-weight:700;letter-spacing:-.03em;line-height:.92;font-size:150px}
+.statrow{display:flex;gap:36px;margin-top:20px}
+.stat{flex:1}
+.stat .n{font-weight:700;font-size:104px;letter-spacing:-.035em;line-height:1}
+.stat .l{font-family:var(--mono);font-size:19px;letter-spacing:.03em;color:var(--muted);margin-top:16px;line-height:1.35}
+.n.red{color:var(--red-ink)}.n.blue{color:var(--blue-ink)}.n.apricot{color:var(--apricot)}
+
+/* requirement list */
+.reqs{display:flex;flex-direction:column;gap:18px;margin-top:10px}
+.req{display:flex;align-items:baseline;gap:24px}
+.req .rn{font-family:var(--mono);font-size:20px;color:var(--muted2);width:44px;flex:none}
+.req .rt{font-size:46px;font-weight:600;letter-spacing:-.015em}
+.contrast{margin-top:44px;font-family:var(--mono);font-size:24px;line-height:1.7}
+.contrast .no{color:var(--red-ink)}
+.contrast .yes{color:var(--apricot)}
+
+/* flow slide */
+.flow{display:flex;flex-direction:column;gap:16px;margin-top:6px}
+.step{display:grid;grid-template-columns:150px 1fr 150px;align-items:center;gap:22px}
+.node{font-family:var(--mono);font-size:16px;letter-spacing:.18em;color:var(--muted2);text-transform:uppercase;text-align:center}
+.arrow{position:relative;height:58px;border-radius:10px;background:var(--panel);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:20px;color:var(--ink)}
+.arrow .tag{position:absolute;top:-11px;left:16px;font-size:12px;letter-spacing:.16em;background:var(--bg);padding:0 8px;color:var(--muted2)}
+.arrow.r{border-left:3px solid var(--blue)}
+.arrow.l{border-right:3px solid var(--apricot)}
+.arrow.hot{border-color:#3a2f16;background:#171307}
+.arrow.good{border-color:#122a1a;background:#0a1a11}
+.dirwrap{display:flex;align-items:center;gap:14px;width:100%;justify-content:center}
+.dir{font-size:22px;color:var(--muted2)}
+
+/* terminal slide */
+.term{background:var(--panel2);border:1px solid var(--line);border-radius:12px;overflow:hidden;margin-top:8px}
+.term .bar{display:flex;gap:8px;padding:16px 20px;border-bottom:1px solid var(--line);background:#0c0f16}
+.term .bar i{width:12px;height:12px;border-radius:50%;background:#2a2f3b;display:block}
+.term pre{font-family:var(--mono);font-size:22px;line-height:1.7;padding:26px 30px;white-space:pre-wrap;word-break:break-word}
+.term .p{color:var(--muted2)}
+.term .cmd{color:var(--ink)}
+.term .s402{color:var(--apricot);font-weight:500}
+.term .s200{color:#4ade80;font-weight:500}
+.term .k{color:var(--blue-ink)}
+.term .ph{color:var(--red-ink)}
+.term .c{color:var(--muted2)}
+
+/* big statement */
+.statement{font-size:72px;font-weight:700;line-height:1.06;letter-spacing:-.02em}
+.statement .l2{color:var(--muted)}
+.oneline{font-size:64px;font-weight:700;line-height:1.1;letter-spacing:-.02em}
+
+/* members */
+.members{display:flex;flex-wrap:wrap;gap:14px 16px;margin-top:34px;max-width:1000px}
+.chip{font-family:var(--mono);font-size:22px;letter-spacing:.02em;color:var(--ink);border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:12px 20px}
+
+/* close */
+.close{justify-content:center}
+.close .lines{font-size:44px;font-weight:600;line-height:1.28;letter-spacing:-.01em;max-width:1000px}
+.close .tg{font-family:var(--mono);font-size:26px;color:var(--blue-ink);margin-top:34px;letter-spacing:.02em}
+.close .ph-note{font-family:var(--mono);font-size:14px;color:var(--muted2);margin-top:8px;letter-spacing:.06em}
+
+/* fragments */
+.frag{opacity:0;transform:translateY(10px);transition:opacity .34s ease,transform .34s ease}
+.frag.on{opacity:1;transform:none}
+
+/* progress */
+#prog{position:fixed;left:0;bottom:0;height:3px;background:var(--apricot);width:0;z-index:50;transition:width .3s ease}
+.help{position:fixed;right:14px;bottom:12px;font-family:var(--mono);font-size:12px;color:#3a3f4b;z-index:50;letter-spacing:.08em}
+.navbtn{position:fixed;top:50%;transform:translateY(-50%);z-index:60;width:52px;height:76px;border:none;background:transparent;color:#2c313d;font-size:34px;cursor:pointer;font-family:var(--mono)}
+.navbtn:hover{color:var(--muted)}
+#prev{left:6px}#next{right:6px}
+</style>
+</head>
+<body>
+<div id="viewport">
+  <div id="stage">
+
+    <!-- ===== SVG mark symbol ===== -->
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="samark" viewBox="0 0 56 52">
+      <path d="M55.7089 40.226L46.4644 50.3197C46.2644 50.5389 46.0223 50.7139 45.753 50.8336C45.4837 50.9534 45.1931 51.0154 44.8993 51.0156H1.0763C0.867288 51.0155 0.662843 50.9534 0.488 50.8367C0.313162 50.7201 0.175516 50.5541 0.0919135 50.359C0.00831075 50.1639 -0.0176179 49.9483 0.0173049 49.7385C0.0522276 49.5286 0.146478 49.3336 0.288527 49.1775L9.52265 39.0838C9.72262 38.8646 9.96474 38.6896 10.234 38.5699C10.5033 38.4502 10.7939 38.3882 11.0878 38.3879H54.9107C55.1215 38.3835 55.3291 38.4426 55.507 38.558C55.6849 38.6734 55.8258 38.8398 55.9108 39.0363C55.9964 39.2328 56.0225 39.4506 55.9865 39.6623C55.9505 39.874 55.854 40.0701 55.7089 40.226ZM46.4644 19.8951C46.2637 19.6769 46.0213 19.5026 45.7522 19.3829C45.4832 19.2633 45.1929 19.2008 44.8993 19.1992H1.0763C0.867288 19.1994 0.662843 19.2615 0.488 19.3782C0.313162 19.4948 0.175516 19.6608 0.0919135 19.8559C0.00831075 20.0509 -0.0176179 20.2666 0.0173049 20.4764C0.0522276 20.6863 0.146478 20.8812 0.288527 21.0374L9.52265 31.1364C9.72335 31.3546 9.96568 31.5289 10.2348 31.6486C10.5039 31.7682 10.7941 31.8307 11.0878 31.8323H54.9107C55.1194 31.8311 55.3229 31.7682 55.4971 31.6512C55.6714 31.5342 55.8081 31.3681 55.891 31.1733C55.974 30.9784 55.9995 30.7631 55.964 30.5538C55.9291 30.3444 55.8352 30.15 55.6933 29.9942L46.4644 19.8951ZM1.0763 12.6436H22.9878H44.8993C45.1931 12.6433 45.4837 12.5813 45.753 12.4616C46.0223 12.3419 46.2644 12.1669 46.4644 11.9477L55.7089 1.85398C55.854 1.69806 55.9505 1.50192 55.9865 1.29023C56.0225 1.07853 55.9964 0.860733 55.9108 0.664246C55.8258 0.467759 55.6849 0.30136 55.507 0.185987C55.3291 0.0706141 55.1215 0.0114213 54.9107 0.0158573H11.0878C10.7939 0.0161722 10.5033 0.0781291 10.234 0.197865C9.96474 0.3176 9.72262 0.492546 9.52265 0.711792L0.288527 10.8055C0.146478 10.9616 0.0522276 11.1566 0.0173049 11.3664C-0.0176179 11.5763 0.00831075 11.7919 0.0919135 11.987C0.175516 12.182 0.313162 12.3481 0.488 12.4647C0.662843 12.5813 0.867288 12.6435 1.0763 12.6436Z" fill="#F5AF0C"/>
+      <path d="M46.4644 19.8873C46.2637 19.6691 46.0213 19.4948 45.7522 19.3751C45.4832 19.2555 45.1929 19.193 44.8993 19.1914H1.0763C0.867288 19.1915 0.662843 19.2537 0.488 19.3704C0.313162 19.487 0.175516 19.653 0.0919135 19.8481C0.00831075 20.0431 -0.0176179 20.2588 0.0173049 20.4686C0.0522276 20.6784 0.146478 20.8734 0.288527 21.0295L9.52265 31.1286C9.72335 31.3468 9.96568 31.5211 10.2348 31.6407C10.5039 31.7604 10.7941 31.8229 11.0878 31.8245H54.9107C55.1194 31.8233 55.3229 31.7604 55.4971 31.6434C55.6714 31.5264 55.8081 31.3603 55.891 31.1654C55.974 30.9706 55.9995 30.7553 55.964 30.5459C55.9291 30.3366 55.8352 30.1422 55.6933 29.9864L46.4644 19.8873ZM1.0763 12.6358H22.9878H44.8993C45.1931 12.6355 45.4837 12.5735 45.753 12.4538C46.0223 12.3341 46.2644 12.1591 46.4644 11.9398L55.7089 1.84616C55.854 1.69025 55.9505 1.49411 55.9865 1.28241C56.0225 1.07072 55.9964 0.852921 55.9108 0.656433C55.8258 0.459947 55.6849 0.293547 55.507 0.178175C55.3291 0.0628016 55.1215 0.00360878 54.9107 0.00804476H11.0878C10.7939 0.00835971 10.5033 0.0703166 10.234 0.190052C9.96474 0.309788 9.72262 0.484733 9.52265 0.70398L0.288527 10.7977C0.146478 10.9538 0.0522276 11.1488 0.0173049 11.3586C-0.0176179 11.5685 0.00831075 11.7841 0.0919135 11.9792C0.175516 12.1742 0.313162 12.3402 0.488 12.4569C0.662843 12.5735 0.867288 12.6357 1.0763 12.6358Z" fill="#2665F6"/>
+      <path d="M1.0741 12.628H22.9856H44.8971C45.1909 12.6277 45.4815 12.5657 45.7508 12.446C46.0201 12.3263 46.2622 12.1513 46.4622 11.932L55.7067 1.83835C55.8518 1.68244 55.9483 1.4863 55.9843 1.2746C56.0203 1.0629 55.9942 0.845108 55.9086 0.648621C55.8236 0.452134 55.6827 0.285735 55.5048 0.170362C55.3269 0.0549891 55.1193 -0.00420372 54.9085 0.000232263H11.0856C10.7917 0.000547208 10.5011 0.0625041 10.2318 0.18224C9.96255 0.301975 9.72042 0.476921 9.52046 0.696167L0.28633 10.7899C0.144281 10.946 0.0500303 11.141 0.0151076 11.3508C-0.0198151 11.5606 0.00611348 11.7763 0.0897162 11.9713C0.173319 12.1664 0.310965 12.3324 0.485803 12.449C0.660646 12.5657 0.86509 12.6279 1.0741 12.628Z" fill="#FD2B3D"/>
+    </symbol></svg>
+
+    <!-- 01 TITLE -->
+    <section class="slide title active" data-frags="0">
+      <div class="ghost">x402</div>
+      <div class="chrome-top">
+        <div class="eyebrow">Solana Armenia Meetup · Summer 2026</div>
+        <svg class="mark lg"><use href="#samark"/></svg>
+      </div>
+      <div class="body">
+        <div class="kicker"><span class="dot"></span>HTTP 402 · Payment Required</div>
+        <h1>The status code<br>that waited <span class="accent">28 years</span></h1>
+        <p class="sub" style="margin-top:30px">x402, how machines learned to pay, and where it settles.</p>
+      </div>
+      <div class="rule"></div>
+      <div class="chrome-bot"><span>Ernest Mkrtchyan</span><span>x402 · 2026</span></div>
+    </section>
+
+    <!-- 02 CODES -->
+    <section class="slide content" data-frags="1">
+      <div class="chrome-top"><div class="eyebrow">The one you never see</div><svg class="mark"><use href="#samark"/></svg></div>
+      <div class="body">
+        <div class="kicker"><span class="dot"></span>HTTP Status Codes</div>
+        <div class="codes">
+          <div><span class="num">200</span> <span class="ok">OK</span></div>
+          <div><span class="num">404</span> <span class="ok">Not Found</span></div>
+          <div class="frag row402"><span class="num" style="color:var(--apricot)">402</span> <span class="q">Payment Required</span></div>
+        </div>
+      </div>
+      <div class="chrome-bot"><span>HTTP 402</span><span></span></div>
+    </section>
+
+    <!-- 03 RESERVED 28 YEARS -->
+    <section class="slide content" data-frags="2">
+      <div class="chrome-top"><div class="eyebrow">402 · Payment Required</div><svg class="mark"><use href="#samark"/></svg></div>
+      <div class="body">
+        <div style="display:flex;align-items:center;gap:60px">
+          <div class="bignum accent">28</div>
+          <div>
+            <div class="sub" style="color:var(--ink);font-size:38px;font-weight:600">years reserved, never used.</div>
+            <div class="frag sub" style="margin-top:22px">Defined in 1997. Marked <span class="accent">"for future use."</span></div>
+            <div class="frag sub" style="margin-top:14px">Then it just sat there.</div>
+          </div>
+        </div>
+      </div>
+      <div class="chrome-bot"><span>HTTP 402</span><span></span></div>
+    </section>
+
+    <!-- 04 WHY EMPTY -->
+    <section class="slide content" data-frags="1">
+      <div class="chrome-top"><div class="eyebrow">The current default</div><svg class="mark"><use href="#samark"/></svg></div>
+      <div class="body">
+        <div class="statement">Getting paid online<br>always needs permission.</div>
+        <div class="frag" style="margin-top:34px">
+          <div style="font-size:50px;font-weight:700;letter-spacing:-.015em;color:var(--apricot)">Someone has to say yes.</div>
+          <div style="font-family:var(--mono);font-size:27px;letter-spacing:.02em;color:var(--muted);margin-top:18px">A bank. A card network. A platform.</div>
+        </div>
+      </div>
+      <div class="chrome-bot"><span>HTTP 402</span><span></span></div>
+    </section>
+
+    <!-- 05 SECTION: WHY NOW -->
+    <section class="slide section" data-frags="0">
+      <div class="body">
+        <div class="num">01 · WHY NOW</div>
+        <h2>Machines need<br>to pay.</h2>
+        <div class="bar"><i></i><i></i><i></i></div>
+      </div>
+    </section>
+
+    <!-- 06 AGENTS -->
+    <section class="slide content" data-frags="3">
+      <div class="chrome-top"><div class="eyebrow">A new kind of API consumer</div><svg class="mark"><use href="#samark"/></svg></div>
+      <div class="body">
+        <h2>AI agents are becoming<br>real API consumers.</h2>
+        <div class="reqs" style="margin-top:40px">
+          <div class="req frag"><span class="rn">×</span><span class="rt">can't fill out a credit card form</span></div>
+          <div class="req frag"><span class="rn">×</span><span class="rt">can't pass KYC</span></div>
+          <div class="req frag"><span class="rn">×</span><span class="rt">can't manage 40 subscriptions</span></div>
+        </div>
+      </div>
+      <div class="chrome-bot"><span>WHY NOW</span><span></span></div>
+    </section>
+
+    <!-- 07 WHAT THEY NEED -->
+    <section class="slide content" data-frags="4">
+      <div class="chrome-top"><div class="eyebrow">What a machine actually needs</div><svg class="mark"><use href="#samark"/></svg></div>
+      <div class="body">
+        <div class="reqs">
+          <div class="req frag"><span class="rn">01</span><span class="rt">pay <span class="accent">per request</span></span></div>
+          <div class="req frag"><span class="rn">02</span><span class="rt">in <span class="accent">milliseconds</span></span></div>
+          <div class="req frag"><span class="rn">03</span><span class="rt">for amounts <span class="accent">smaller than a cent</span></span></div>
+        </div>
+        <div class="contrast frag"><span class="no">Cards can't do this.</span>&nbsp;&nbsp;<span class="yes">Stablecoins on a fast chain can.</span></div>
+      </div>
+      <div class="chrome-bot"><span>WHY NOW</span><span></span></div>
+    </section>
+
+    <!-- 08 SECTION: HOW -->
+    <section class="slide section" data-frags="0">
+      <div class="body">
+        <div class="num">02 · HOW IT WORKS</div>
+        <h2>The whole protocol,<br>one roundtrip.</h2>
+        <div class="bar"><i></i><i></i><i></i></div>
+      </div>
+    </section>
+
+    <!-- 09 FLOW -->
+    <section class="slide content" data-frags="4">
+      <div class="chrome-top"><div class="eyebrow">x402 · request / response</div><svg class="mark"><use href="#samark"/></svg></div>
+      <div class="body">
+        <div class="flow">
+          <div class="step">
+            <div class="node">CLIENT</div>
+            <div class="dirwrap"><span class="dir">▸</span><div class="arrow r frag"><span class="tag">1 · REQUEST</span>GET /resource</div></div>
+            <div class="node">SERVER</div>
+          </div>
+          <div class="step">
+            <div class="node"></div>
+            <div class="dirwrap"><div class="arrow l hot frag"><span class="tag">2 · 402</span>Payment Required · price · pay-to</div><span class="dir">◂</span></div>
+            <div class="node"></div>
+          </div>
+          <div class="step">
+            <div class="node"></div>
+            <div class="dirwrap"><span class="dir">▸</span><div class="arrow r frag"><span class="tag">3 · RETRY</span>same request + signed authorization</div></div>
+            <div class="node"></div>
+          </div>
+          <div class="step">
+            <div class="node"></div>
+            <div class="dirwrap"><div class="arrow l good frag"><span class="tag">4 · 200</span>server settles · returns resource</div><span class="dir">◂</span></div>
+            <div class="node"></div>
+          </div>
+        </div>
+      </div>
+      <div class="chrome-bot"><span>HOW IT WORKS</span><span></span></div>
+    </section>
+
+    <!-- 11 THE SHAPE -->
+    <section class="slide content" data-frags="1">
+      <div class="chrome-top"><div class="eyebrow">What's not there</div><svg class="mark"><use href="#samark"/></svg></div>
+      <div class="body">
+        <div class="statement">No accounts. No API keys.<br>No invoices.</div>
+        <div class="frag oneline accent" style="margin-top:34px">One HTTP roundtrip.</div>
+      </div>
+      <div class="chrome-bot"><span>HOW IT WORKS</span><span></span></div>
+    </section>
+
+    <!-- 12 SECTION: RECEIPTS -->
+    <section class="slide section" data-frags="0">
+      <div class="body">
+        <div class="num">03 · THE RECEIPTS</div>
+        <h2>This is not a<br>concept anymore.</h2>
+        <div class="bar"><i></i><i></i><i></i></div>
+      </div>
+    </section>
+
+    <!-- 13 LINUX FOUNDATION -->
+    <section class="slide content" data-frags="1">
+      <div class="chrome-top"><div class="eyebrow">Neutral ground · April 2026</div><svg class="mark"><use href="#samark"/></svg></div>
+      <div class="body">
+        <h2>Coinbase gave x402 to the<br>Linux Foundation.</h2>
+        <div class="members frag">
+          <span class="chip">Google</span><span class="chip">Visa</span><span class="chip">Stripe</span>
+          <span class="chip">AWS</span><span class="chip">Cloudflare</span><span class="chip">Mastercard</span><span class="chip">Circle</span><span class="chip">Shopify</span>
+        </div>
+      </div>
+      <div class="chrome-bot"><span>THE RECEIPTS</span><span>members of the x402 Foundation</span></div>
+    </section>
+
+    <!-- 14 EDGE -->
+    <section class="slide content" data-frags="1">
+      <div class="chrome-top"><div class="eyebrow">Shipped at the edge · July 2026</div><svg class="mark"><use href="#samark"/></svg></div>
+      <div class="body">
+        <h2>Cloudflare and AWS both ship<br>x402 at their edge networks.</h2>
+        <div class="frag sub" style="margin-top:26px">Two of the biggest networks on the internet. Shipped this summer.</div>
+      </div>
+      <div class="chrome-bot"><span>THE RECEIPTS</span><span></span></div>
+    </section>
+
+    <!-- 15 ADOPTION -->
+    <section class="slide content" data-frags="3">
+      <div class="chrome-top"><div class="eyebrow">Year one</div><svg class="mark"><use href="#samark"/></svg></div>
+      <div class="body">
+        <div class="statrow">
+          <div class="stat frag"><div class="n apricot">169M+</div><div class="l">payments processed</div></div>
+          <div class="stat frag"><div class="n blue">590k</div><div class="l">buyers</div></div>
+          <div class="stat frag"><div class="n red">100k</div><div class="l">sellers</div></div>
+        </div>
+      </div>
+      <div class="chrome-bot"><span>THE RECEIPTS</span><span>x402, first 12 months</span></div>
+    </section>
+
+    <!-- 16 SOLANA SETTLES -->
+    <section class="slide content" data-frags="4">
+      <div class="chrome-top"><div class="eyebrow">Where it settles</div><svg class="mark"><use href="#samark"/></svg></div>
+      <div class="body">
+        <h2 class="frag">Solana is where x402 settles.</h2>
+        <div class="statrow" style="margin-top:44px">
+          <div class="stat frag"><div class="n blue">35M+</div><div class="l">transactions since launch</div></div>
+          <div class="stat frag"><div class="n apricot">~400ms</div><div class="l">block time</div></div>
+          <div class="stat frag"><div class="n red">$0.00025</div><div class="l">median fee</div></div>
+        </div>
+      </div>
+      <div class="chrome-bot"><span>WHERE IT SETTLES</span><span>~half of x402 transactions in 2026 · the leading settlement chain</span></div>
+    </section>
+
+    <!-- 17 SECTION: YEREVAN -->
+    <section class="slide section" data-frags="0">
+      <div class="body">
+        <div class="num">04 · FROM YEREVAN</div>
+        <h2>Why this matters<br>from here.</h2>
+        <div class="bar"><i></i><i></i><i></i></div>
+      </div>
+    </section>
+
+    <!-- 18 ARMENIA -->
+    <section class="slide content" data-frags="2">
+      <div class="chrome-top"><div class="eyebrow">A fintech country</div><svg class="mark"><use href="#samark"/></svg></div>
+      <div class="body">
+        <h2>A fintech-strong country<br>of <span class="accent">3 million.</span></h2>
+        <div class="frag sub" style="margin-top:28px">Card payments hit <span class="accent">~$11B</span> in 2025, the year cashless overtook cash.</div>
+        <div class="frag sub" style="margin-top:14px">Payments is something we are already good at.</div>
+      </div>
+      <div class="chrome-bot"><span>FROM YEREVAN</span><span></span></div>
+    </section>
+
+    <!-- 19 WEEKEND PROJECT -->
+    <section class="slide content" data-frags="3">
+      <div class="chrome-top"><div class="eyebrow">The size of the task</div><svg class="mark"><use href="#samark"/></svg></div>
+      <div class="body">
+        <h2>An x402 service is a<br><span class="accent">weekend project.</span></h2>
+        <div class="frag sub" style="margin-top:26px;font-size:32px;color:var(--ink)">It's HTTP plus a wallet.</div>
+        <div class="contrast frag" style="margin-top:24px"><span class="yes">No head office. No banking license. No geography advantage for anyone else.</span></div>
+      </div>
+      <div class="chrome-bot"><span>FROM YEREVAN</span><span></span></div>
+    </section>
+
+    <!-- 20 ONE YEAR OLD -->
+    <section class="slide content" data-frags="2">
+      <div class="chrome-top"><div class="eyebrow">The window</div><svg class="mark"><use href="#samark"/></svg></div>
+      <div class="body">
+        <h2>The whole space is<br><span class="accent">one year old.</span></h2>
+        <div class="frag sub" style="margin-top:26px">No entrenched player. No one has a ten-year head start.</div>
+        <div class="frag sub" style="margin-top:14px;color:var(--ink);font-weight:600;font-size:34px">A student in this room is exactly as early as a dev in San Francisco.</div>
+      </div>
+      <div class="chrome-bot"><span>FROM YEREVAN</span><span></span></div>
+    </section>
+
+    <!-- 21 CLOSE -->
+    <section class="slide close" data-frags="1">
+      <div class="chrome-top"><div class="eyebrow">Solana Armenia Meetup · Summer 2026</div><svg class="mark lg"><use href="#samark"/></svg></div>
+      <div class="body">
+        <div class="lines">If you want to build something with this,<br>come find me after. Or drop into the Telegram.</div>
+        <div class="frag lines accent" style="margin-top:30px;font-size:40px">This is exactly the kind of thing<br>we want to hack on together.</div>
+        <div class="tg">t.me/solana_am</div>
+      </div>
+      <div class="chrome-bot"><span>Ernest Mkrtchyan</span><span>thank you</span></div>
+    </section>
+
+  </div>
+</div>
+
+<button id="prev" class="navbtn" aria-label="previous">‹</button>
+<button id="next" class="navbtn" aria-label="next">›</button>
+<div id="prog"></div>
+
+<script>
+(function(){
+  var stage=document.getElementById('stage');
+  var slides=Array.prototype.slice.call(document.querySelectorAll('.slide'));
+  var i=0, f=0;
+
+  function fit(){
+    var s=Math.min(window.innerWidth/1280, window.innerHeight/720);
+    stage.style.transform='scale('+s+')';
+  }
+  window.addEventListener('resize',fit); fit();
+
+  function frags(sl){return Array.prototype.slice.call(sl.querySelectorAll('.frag'));}
+  function render(){
+    slides.forEach(function(s,n){s.classList.toggle('active',n===i);});
+    var cur=slides[i]; var fr=frags(cur);
+    fr.forEach(function(el,n){el.classList.toggle('on',n<f);});
+    document.getElementById('prog').style.width=((i)/(slides.length-1)*100)+'%';
+  }
+  function fcount(){return frags(slides[i]).length;}
+  function next(){ if(f<fcount()){f++;} else if(i<slides.length-1){i++;f=fcount();/*show all on arrive? no*/ f=0;} else {return;} render(); }
+  function prev(){ if(f>0){f--; } else if(i>0){ i--; f=frags(slides[i]).length; } render(); }
+  function goto(n){ i=Math.max(0,Math.min(slides.length-1,n)); f=0; render(); }
+
+  document.addEventListener('keydown',function(e){
+    if(e.key==='ArrowRight'||e.key==='PageDown'||e.key===' '){e.preventDefault();next();}
+    else if(e.key==='ArrowLeft'||e.key==='PageUp'){e.preventDefault();prev();}
+    else if(e.key==='Home'){goto(0);}
+    else if(e.key==='End'){goto(slides.length-1);}
+    else if(e.key==='f'||e.key==='F'){ if(!document.fullscreenElement){document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen();}else{document.exitFullscreen&&document.exitFullscreen();} }
+  });
+  document.getElementById('next').addEventListener('click',function(e){e.stopPropagation();next();});
+  document.getElementById('prev').addEventListener('click',function(e){e.stopPropagation();prev();});
+  document.getElementById('viewport').addEventListener('click',function(){next();});
+
+  render();
+})();
+</script>
+</body>
+</html>
